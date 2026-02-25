@@ -1,0 +1,47 @@
+# All containers share the 'demo-net' bridge so Wireshark can sniff
+# all HTTP traffic between the browser, frontend, and backend.
+
+networks:
+  demo-net:
+    driver: bridge
+
+services:
+
+  # ── app (Flask / HTTP) ──────────────────────────────────────────────────
+  app:
+    build: ./app
+    container_name: netsim-backend
+    networks:
+      - demo-net
+    ports:
+      - "5000:5000"   # Exposed so the browser can call it directly (plaintext)
+    restart: unless-stopped
+
+  # ── app (Flask / HTTP) ──────────────────────────────────────────────────
+  ftp:
+    build: ./ftp
+    container_name: netsim-ftp
+    networks:
+      - demo-net
+    ports:
+      - "2121:2121"   # Exposed so the browser can call it directly (plaintext)
+    restart: unless-stopped
+
+  # ── Wireshark (linuxserver) ─────────────────────────────────────────────────
+  wireshark:
+    image: lscr.io/linuxserver/wireshark:latest
+    container_name: netsim-wireshark
+    cap_add:
+      - NET_ADMIN       # Required for packet capture
+      - NET_RAW
+    network_mode: host  # Must use host networking to see the demo-net bridge traffic
+                        # Capture on the 'br-XXXX' interface (the demo-net bridge)
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+    ports:
+      - "3000:3000"     # Wireshark web UI — visit http://localhost:3000
+    volumes:
+      - ./captures:/captures   # Saved .pcapng files land here
+    restart: unless-stopped

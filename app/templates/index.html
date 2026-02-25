@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>NetSim — Wireshark Demo</title>
+        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;700;800&display=swap"
+              rel="stylesheet" />
+        <style>
+      :root {
+        --bg: #0a0c10;
+        --surface: #0f1319;
+        --border: #1e2530;
+        --accent: #00e5ff;
+        --accent2: #ff4081;
+        --green: #00e676;
+        --yellow: #ffd740;
+        --text: #cdd6e0;
+        --muted: #4a5568;
+        --radius: 6px;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "JetBrains Mono", monospace;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* ── Header ── */
+      header {
+        padding: 18px 32px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        background: var(--surface);
+      }
+      .logo-dot {
+        width: 10px;
+        height: 10px;
+        background: var(--accent);
+        border-radius: 50%;
+        box-shadow: 0 0 12px var(--accent);
+        animation: pulse 2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.3;
+        }
+      }
+
+      header h1 {
+        font-family: "Syne", sans-serif;
+        font-size: 1.1rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        color: #fff;
+      }
+      header h1 span {
+        color: var(--accent);
+      }
+      .header-tag {
+        margin-left: auto;
+        font-size: 0.65rem;
+        color: var(--muted);
+        border: 1px solid var(--border);
+        padding: 3px 10px;
+        border-radius: 20px;
+        letter-spacing: 0.1em;
+      }
+
+      /* ── Layout ── */
+      .workspace {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .sidebar {
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+
+      /* ── Login Panel ── */
+      .login-panel {
+        padding: 28px 24px;
+        border-bottom: 1px solid var(--border);
+      }
+      .panel-label {
+        font-size: 0.6rem;
+        letter-spacing: 0.18em;
+        color: var(--muted);
+        text-transform: uppercase;
+        margin-bottom: 18px;
+      }
+      .panel-label span {
+        display: inline-block;
+        width: 16px;
+        height: 1px;
+        background: var(--muted);
+        vertical-align: middle;
+        margin-right: 8px;
+      }
+
+      .auth-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.72rem;
+        color: var(--muted);
+        margin-bottom: 20px;
+        padding: 8px 12px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+      }
+      .auth-status .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--muted);
+        flex-shrink: 0;
+      }
+      .auth-status.logged-in .dot {
+        background: var(--green);
+        box-shadow: 0 0 8px var(--green);
+      }
+      .auth-status.logged-in {
+        color: var(--green);
+      }
+
+      .field {
+        margin-bottom: 14px;
+      }
+      label {
+        display: block;
+        font-size: 0.62rem;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+        margin-bottom: 6px;
+        text-transform: uppercase;
+      }
+      input[type="text"],
+      input[type="password"] {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        color: var(--text);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.82rem;
+        padding: 9px 12px;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      input:focus {
+        border-color: var(--accent);
+      }
+
+      .hint {
+        font-size: 0.6rem;
+        color: var(--muted);
+        margin-top: 4px;
+        padding-left: 4px;
+      }
+
+      .btn {
+        width: 100%;
+        padding: 10px;
+        border: none;
+        border-radius: var(--radius);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: #000;
+      }
+      .btn-primary:hover {
+        filter: brightness(1.15);
+      }
+      .btn-primary:disabled {
+        background: var(--border);
+        color: var(--muted);
+        cursor: default;
+      }
+      .btn-danger {
+        background: transparent;
+        color: var(--accent2);
+        border: 1px solid var(--accent2);
+        margin-top: 8px;
+      }
+      .btn-danger:hover {
+        background: var(--accent2);
+        color: #fff;
+      }
+
+      .msg {
+        font-size: 0.7rem;
+        margin-top: 10px;
+        padding: 7px 10px;
+        border-radius: var(--radius);
+        display: none;
+      }
+      .msg.ok {
+        display: block;
+        background: rgba(0, 230, 118, 0.08);
+        color: var(--green);
+        border: 1px solid rgba(0, 230, 118, 0.3);
+      }
+      .msg.err {
+        display: block;
+        background: rgba(255, 64, 129, 0.08);
+        color: var(--accent2);
+        border: 1px solid rgba(255, 64, 129, 0.3);
+      }
+
+      /* ── Traffic Panel ── */
+      .traffic-panel {
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .traffic-btn {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+        text-align: left;
+        width: 100%;
+        color: var(--text);
+        font-family: "JetBrains Mono", monospace;
+      }
+      .traffic-btn:hover {
+        border-color: var(--accent);
+        background: rgba(0, 229, 255, 0.04);
+      }
+      .traffic-btn:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .traffic-btn:disabled:hover {
+        border-color: var(--border);
+        background: var(--bg);
+      }
+
+      .tb-method {
+        font-size: 0.6rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        padding: 2px 7px;
+        border-radius: 3px;
+        flex-shrink: 0;
+      }
+      .GET {
+        background: rgba(0, 230, 118, 0.15);
+        color: var(--green);
+      }
+      .POST {
+        background: rgba(0, 229, 255, 0.15);
+        color: var(--accent);
+      }
+
+      .tb-info {
+        flex: 1;
+      }
+      .tb-path {
+        font-size: 0.78rem;
+        color: #fff;
+      }
+      .tb-desc {
+        font-size: 0.62rem;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      .tb-arrow {
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      /* Polling toggle */
+      .poll-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+      }
+      .poll-row .tb-method {
+        align-self: center;
+      }
+      .poll-row .tb-info {
+        flex: 1;
+      }
+      .toggle {
+        position: relative;
+        width: 38px;
+        height: 20px;
+        flex-shrink: 0;
+      }
+      .toggle input {
+        display: none;
+      }
+      .toggle-track {
+        position: absolute;
+        inset: 0;
+        background: var(--border);
+        border-radius: 20px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .toggle input:checked + .toggle-track {
+        background: var(--green);
+      }
+      .toggle-track::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 14px;
+        height: 14px;
+        background: #fff;
+        border-radius: 50%;
+        transition: left 0.2s;
+      }
+      .toggle input:checked + .toggle-track::after {
+        left: 21px;
+      }
+
+      /* ── Log Panel ── */
+      .log-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .log-header {
+        padding: 14px 24px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--surface);
+      }
+      .log-header h2 {
+        font-family: "Syne", sans-serif;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: #fff;
+      }
+      .log-count {
+        font-size: 0.6rem;
+        background: var(--border);
+        color: var(--muted);
+        padding: 2px 8px;
+        border-radius: 20px;
+      }
+      .clear-btn {
+        margin-left: auto;
+        background: none;
+        border: 1px solid var(--border);
+        color: var(--muted);
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.6rem;
+        letter-spacing: 0.08em;
+        padding: 4px 12px;
+        border-radius: var(--radius);
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          color 0.2s;
+      }
+      .clear-btn:hover {
+        border-color: var(--accent2);
+        color: var(--accent2);
+      }
+
+      #log {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      #log::-webkit-scrollbar {
+        width: 4px;
+      }
+      #log::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      #log::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 2px;
+      }
+
+      .log-entry {
+        display: grid;
+        grid-template-columns: 72px 48px 1fr;
+        gap: 12px;
+        align-items: baseline;
+        font-size: 0.72rem;
+        padding: 6px 10px;
+        border-radius: 4px;
+        border-left: 2px solid transparent;
+        animation: fadeIn 0.25s ease;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .log-entry.ok {
+        border-left-color: var(--green);
+        background: rgba(0, 230, 118, 0.03);
+      }
+      .log-entry.err {
+        border-left-color: var(--accent2);
+        background: rgba(255, 64, 129, 0.03);
+      }
+      .log-entry.info {
+        border-left-color: var(--accent);
+        background: rgba(0, 229, 255, 0.03);
+      }
+
+      .log-time {
+        color: var(--muted);
+        font-size: 0.65rem;
+      }
+      .log-code {
+        font-weight: 600;
+        text-align: right;
+      }
+      .log-entry.ok .log-code {
+        color: var(--green);
+      }
+      .log-entry.err .log-code {
+        color: var(--accent2);
+      }
+      .log-entry.info .log-code {
+        color: var(--accent);
+      }
+      .log-msg {
+        color: var(--text);
+        word-break: break-all;
+      }
+
+      /* ── Wireshark callout ── */
+      .wireshark-bar {
+        padding: 12px 32px;
+        background: rgba(0, 229, 255, 0.05);
+        border-top: 1px solid rgba(0, 229, 255, 0.15);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 0.68rem;
+        color: var(--accent);
+      }
+      .wireshark-bar code {
+        background: rgba(0, 229, 255, 0.1);
+        padding: 2px 8px;
+        border-radius: 3px;
+        color: #fff;
+      }
+      .ws-link {
+        margin-left: auto;
+        color: var(--accent);
+        text-decoration: none;
+        border: 1px solid rgba(0, 229, 255, 0.3);
+        padding: 4px 14px;
+        border-radius: 20px;
+        font-size: 0.65rem;
+        transition: background 0.2s;
+      }
+      .ws-link:hover {
+        background: rgba(0, 229, 255, 0.12);
+      }
+
+      .empty-log {
+        color: var(--muted);
+        font-size: 0.72rem;
+        text-align: center;
+        margin-top: 60px;
+      }
+      .empty-log div {
+        margin-top: 6px;
+        font-size: 0.62rem;
+        opacity: 0.6;
+      }
+        </style>
+    </head>
+    <body>
+        <header>
+            <div class="logo-dot"></div>
+            <h1>
+                NET<span>SIM</span>
+            </h1>
+            <div class="header-tag">WIRESHARK DEMO · HTTP PLAINTEXT</div>
+        </header>
+        <div class="workspace">
+            <!-- ── Sidebar ── -->
+            <aside class="sidebar">
+                <!-- Login -->
+                <div class="login-panel">
+                    <div class="panel-label">
+                        <span></span>Authentication
+                    </div>
+                    <div class="auth-status" id="authStatus">
+                        <div class="dot"></div>
+                        <span id="authText">Not authenticated</span>
+                    </div>
+                    <div id="loginForm">
+                        <div class="field">
+                            <label>Username</label>
+                            <input type="text" id="username" value="admin" autocomplete="off" />
+                            <div class="hint">try: admin / alice / bob</div>
+                        </div>
+                        <div class="field">
+                            <label>Password</label>
+                            <input type="password" id="password" value="password123" />
+                            <div class="hint">captured in plaintext by Wireshark ↑</div>
+                        </div>
+                        <button class="btn btn-primary" onclick="doLogin()">POST /login</button>
+                        <div id="loginMsg" class="msg"></div>
+                    </div>
+                    <div id="logoutSection" style="display: none">
+                        <button class="btn btn-danger" onclick="doLogout()">POST /logout</button>
+                    </div>
+                </div>
+                <!-- Traffic -->
+                <div class="traffic-panel">
+                    <div class="panel-label">
+                        <span></span>Traffic Simulation
+                    </div>
+                    <button class="traffic-btn" id="btnUsers" onclick="fetchUsers()" disabled>
+                        <span class="tb-method GET">GET</span>
+                        <span class="tb-info">
+                            <div class="tb-path">/users</div>
+                            <div class="tb-desc">Fetch user list from backend</div>
+                        </span>
+                        <span class="tb-arrow">→</span>
+                    </button>
+                    <button class="traffic-btn" id="btnData" onclick="fetchData()" disabled>
+                        <span class="tb-method GET">GET</span>
+                        <span class="tb-info">
+                            <div class="tb-path">/data</div>
+                            <div class="tb-desc">Pull random metrics dataset</div>
+                        </span>
+                        <span class="tb-arrow">→</span>
+                    </button>
+                    <button class="traffic-btn" id="btnUpload" onclick="doUpload()" disabled>
+                        <span class="tb-method POST">POST</span>
+                        <span class="tb-info">
+                            <div class="tb-path">/upload</div>
+                            <div class="tb-desc">Upload a dummy file payload</div>
+                        </span>
+                        <span class="tb-arrow">→</span>
+                    </button>
+                    <div class="poll-row">
+                        <span class="tb-method GET">GET</span>
+                        <span class="tb-info">
+                            <div class="tb-path">/heartbeat</div>
+                            <div class="tb-desc">Poll every 3s (auto)</div>
+                        </span>
+                        <label class="toggle" title="Toggle heartbeat polling">
+                            <input type="checkbox" id="pollToggle" onchange="togglePoll()" />
+                            <div class="toggle-track"></div>
+                        </label>
+                    </div>
+                </div>
+            </aside>
+            <!-- ── Log ── -->
+            <div class="log-area">
+                <div class="log-header">
+                    <h2>REQUEST LOG</h2>
+                    <span class="log-count" id="logCount">0 requests</span>
+                    <button class="clear-btn" onclick="clearLog()">CLEAR</button>
+                </div>
+                <div id="log">
+                    <div class="empty-log" id="emptyMsg">
+                        ● No traffic yet
+                        <div>Log in to start generating HTTP packets</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Wireshark bar -->
+        <div class="wireshark-bar">
+            <span>🦈 Open Wireshark →</span>
+            <span>Interface: <code>eth0</code> &nbsp;|&nbsp; Filter:
+                <code>http</code> &nbsp;|&nbsp; Capture credentials:
+                <code>http.request.method == "POST"</code></span>
+            <a class="ws-link" href="http://localhost:3000" target="_blank">Open Wireshark UI ↗</a>
+        </div>
+        <script>
+      const API = "http://localhost:5000";
+      let token = null;
+      let pollInterval = null;
+      let reqCount = 0;
+
+      function now() {
+        return new Date().toTimeString().slice(0, 8);
+      }
+
+      function log(method, path, status, msg, type) {
+        const el = document.getElementById("emptyMsg");
+        if (el) el.remove();
+
+        reqCount++;
+        document.getElementById("logCount").textContent =
+          reqCount + " request" + (reqCount !== 1 ? "s" : "");
+
+        const entry = document.createElement("div");
+        entry.className = `log-entry ${type}`;
+        entry.innerHTML = `
+      <span class="log-time">${now()}</span>
+      <span class="log-code">${status}</span>
+      <span class="log-msg"><strong>${method} ${path}</strong> — ${msg}</span>
+    `;
+        const logEl = document.getElementById("log");
+        logEl.appendChild(entry);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      function setLoggedIn(username) {
+        document.getElementById("authStatus").classList.add("logged-in");
+        document.getElementById("authText").textContent =
+          "Authenticated as " + username;
+        document.getElementById("loginForm").style.display = "none";
+        document.getElementById("logoutSection").style.display = "block";
+        ["btnUsers", "btnData", "btnUpload"].forEach((id) => {
+          document.getElementById(id).disabled = false;
+        });
+      }
+
+      function setLoggedOut() {
+        document.getElementById("authStatus").classList.remove("logged-in");
+        document.getElementById("authText").textContent = "Not authenticated";
+        document.getElementById("loginForm").style.display = "block";
+        document.getElementById("logoutSection").style.display = "none";
+        ["btnUsers", "btnData", "btnUpload"].forEach((id) => {
+          document.getElementById(id).disabled = true;
+        });
+        // Stop polling
+        document.getElementById("pollToggle").checked = false;
+        togglePoll();
+        token = null;
+      }
+
+      async function doLogin() {
+        const username = document.getElementById("username").value.trim();
+        const password = document.getElementById("password").value;
+        const msgEl = document.getElementById("loginMsg");
+        msgEl.className = "msg";
+
+        try {
+          const res = await fetch(`${API}/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password }),
+          });
+          const data = await res.json();
+
+          if (res.ok) {
+            token = data.token;
+            msgEl.className = "msg ok";
+            msgEl.textContent = "✓ " + data.message;
+            log("POST", "/login", 200, `token=${data.token}`, "ok");
+            setLoggedIn(username);
+          } else {
+            msgEl.className = "msg err";
+            msgEl.textContent = "✗ " + data.message;
+            log("POST", "/login", 401, data.message, "err");
+          }
+        } catch (e) {
+          msgEl.className = "msg err";
+          msgEl.textContent = "✗ Could not reach backend";
+          log(
+            "POST",
+            "/login",
+            "---",
+            "Connection refused — is backend running?",
+            "err",
+          );
+        }
+      }
+
+      async function doLogout() {
+        try {
+          const res = await fetch(`${API}/logout`, { method: "POST" });
+          const data = await res.json();
+          log("POST", "/logout", 200, data.message, "info");
+        } catch {
+          log("POST", "/logout", "---", "Request failed", "err");
+        }
+        setLoggedOut();
+      }
+
+      async function fetchUsers() {
+        try {
+          const res = await fetch(`${API}/users`, {
+            headers: { Authorization: "Bearer " + token },
+          });
+          const data = await res.json();
+          log(
+            "GET",
+            "/users",
+            res.status,
+            `${data.users.length} users returned`,
+            "ok",
+          );
+        } catch {
+          log("GET", "/users", "---", "Request failed", "err");
+        }
+      }
+
+      async function fetchData() {
+        try {
+          const res = await fetch(`${API}/data`, {
+            headers: { Authorization: "Bearer " + token },
+          });
+          const data = await res.json();
+          log(
+            "GET",
+            "/data",
+            res.status,
+            `${data.records.length} records — ts=${Math.round(data.timestamp)}`,
+            "ok",
+          );
+        } catch {
+          log("GET", "/data", "---", "Request failed", "err");
+        }
+      }
+
+      async function doUpload() {
+        // Build a dummy text file in memory
+        const content =
+          "NETSIM DUMMY PAYLOAD\nTimestamp: " +
+          Date.now() +
+          "\nData: " +
+          "X".repeat(512);
+        const blob = new Blob([content], { type: "text/plain" });
+        const fd = new FormData();
+        fd.append("file", blob, "payload_" + Date.now() + ".txt");
+
+        try {
+          const res = await fetch(`${API}/upload`, {
+            method: "POST",
+            body: fd,
+          });
+          const data = await res.json();
+          log(
+            "POST",
+            "/upload",
+            res.status,
+            `${data.filename} — ${data.bytes_received} bytes`,
+            "ok",
+          );
+        } catch {
+          log("POST", "/upload", "---", "Request failed", "err");
+        }
+      }
+
+      async function heartbeat() {
+        try {
+          const res = await fetch(`${API}/heartbeat`);
+          const data = await res.json();
+          log(
+            "GET",
+            "/heartbeat",
+            res.status,
+            `uptime=${data.uptime}s`,
+            "info",
+          );
+        } catch {
+          log("GET", "/heartbeat", "---", "No response", "err");
+        }
+      }
+
+      function togglePoll() {
+        const on = document.getElementById("pollToggle").checked;
+        if (on) {
+          heartbeat(); // immediate first ping
+          pollInterval = setInterval(heartbeat, 3000);
+        } else {
+          clearInterval(pollInterval);
+        }
+      }
+
+      function clearLog() {
+        const logEl = document.getElementById("log");
+        logEl.innerHTML =
+          '<div class="empty-log" id="emptyMsg">● No traffic yet<div>Log in to start generating HTTP packets</div></div>';
+        reqCount = 0;
+        document.getElementById("logCount").textContent = "0 requests";
+      }
+
+      // Allow Enter key on login
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !token) doLogin();
+      });
+        </script>
+    </body>
+</html>
